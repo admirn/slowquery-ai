@@ -4,9 +4,12 @@ import psycopg
 import typer
 from dotenv import load_dotenv
 from rich.console import Console
+from rich.panel import Panel
 from rich.table import Table
 
 from .collector import get_slow_queries
+from .diagnose import diagnose as ai_diagnose
+from .inspector import explain_generic, find_tables, get_table_info
 
 load_dotenv()
 app = typer.Typer(help="SlowQuery AI: find and fix slow SQL queries.")
@@ -68,6 +71,38 @@ def analyze(limit: int = typer.Option(5, help="How many slow queries to show")) 
             f"{q.total_ms:.0f}",
         )
     console.print(table)
+
+
+@app.command()
+def inspect(limit: int = typer.Option(3, help="How many slow queries to inspect")) -> None:
+    """Show the plan and tables for each slow query (Day 4 part A, no AI)."""
+    with connect() as conn:
+        for i, q in enumerate(get_slow_queries(conn, limit), 1):
+            plan = explain_generic(conn, q.query)
+            tables = sorted(find_tables(plan))
+            console.rule(f"Query {i}")
+            console.print(" ".join(q.query.split()))
+            console.print(f"Top plan node: [bold]{plan['Node Type']}[/bold] (cost {plan['Total Cost']:,.0f})")
+            console.print(f"Tables: {', '.join(tables) or '-'}")
+
+
+@app.command()
+def diagnose(limit: int = typer.Option(3, help="How many slow queries to diagnose")) -> None:
+    """Ask Claude to diagnose the slowest queries (Day 4 part B)."""
+    with connect() as conn:
+        for i, q in enumerate(get_slow_queries(conn, limit), 1):
+            plan = explain_generic(conn, q.query)
+            tables = [get_table_info(conn, t) for t in sorted(find_tables(plan))]
+            console.rule(f"Query {i}: {q.mean_ms:.0f} ms avg, {q.calls} calls")
+            console.print(" ".join(q.query.split()), style="dim")
+            with console.status("Asking Claude..."):
+                d = ai_diagnose(q, plan, tables)
+            body = (
+                f"[bold]{d.problem}[/bold]\n\n{d.explanation}\n\n"
+                f"[bold]Fix ({d.fix_type}, risk: {d.risk}):[/bold]\n{d.fix_sql or '-'}\n\n"
+                f"[bold]Expected impact:[/bold] {d.expected_impact}"
+            )
+            console.print(Panel(body, title="Diagnosis", border_style="cyan"))
 
 
 if __name__ == "__main__":
