@@ -17,6 +17,29 @@ import psycopg
 
 from .models import SlowQuery
 
+SQL = """
+    select pss.queryid, pss.query, pss.calls, pss.total_exec_time, pss.mean_exec_time, pss.rows
+    from pg_stat_statements pss
+    where pss.query not ILIKE '%%pg_catalog%%' 
+      AND pss.query NOT ILIKE '%%pg_stat_statements%%'
+      AND pss.query NOT ILIKE '%%information_schema%%'
+      AND pss.query !~* '^\s*(begin|commit|rollback|set|show)'
+      AND pss.dbid = (SELECT oid FROM pg_database WHERE datname = current_database())
+    order by pss.total_exec_time desc
+    limit %s
+"""
+
 
 def get_slow_queries(conn: psycopg.Connection, limit: int = 5) -> list[SlowQuery]:
-    raise NotImplementedError("Day 3: implement me!")
+    results = conn.execute(SQL, (limit,)).fetchall()
+    return [
+        SlowQuery(
+            queryid=row[0],
+            query=row[1],
+            calls=row[2],
+            total_ms=row[3],
+            mean_ms=row[4],
+            rows=row[5],
+        )
+        for row in results
+    ]

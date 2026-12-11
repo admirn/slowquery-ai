@@ -16,7 +16,9 @@ console = Console()
 def connect() -> psycopg.Connection:
     url = os.environ.get("DATABASE_URL")
     if not url:
-        console.print("[red]DATABASE_URL is not set. Copy .env.example to .env first.[/red]")
+        console.print(
+            "[red]DATABASE_URL is not set. Copy .env.example to .env first.[/red]"
+        )
         raise typer.Exit(1)
     return psycopg.connect(url)
 
@@ -58,7 +60,13 @@ def analyze(limit: int = typer.Option(5, help="How many slow queries to show")) 
     table.add_column("Mean ms", justify="right")
     table.add_column("Total ms", justify="right")
     for i, q in enumerate(queries, 1):
-        table.add_row(str(i), " ".join(q.query.split()), str(q.calls), f"{q.mean_ms:.1f}", f"{q.total_ms:.0f}")
+        table.add_row(
+            str(i),
+            " ".join(q.query.split()),
+            str(q.calls),
+            f"{q.mean_ms:.1f}",
+            f"{q.total_ms:.0f}",
+        )
     console.print(table)
 
 
