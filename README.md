@@ -2,7 +2,7 @@
 
 > An AI agent that finds your slowest SQL queries, explains why they're slow, suggests fixes, and proves the speedup before anything is applied.
 
-🚧 **Work in progress.** Building in public as part of an 8-week AI engineering plan.
+🚧 **Work in progress.** 
 
 ## Quick start
 
