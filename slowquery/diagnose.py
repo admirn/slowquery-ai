@@ -1,12 +1,13 @@
 """Asks Claude to diagnose one slow query.
 
-DAY 4 EXERCISE, PART B: implement build_prompt() and diagnose().
+Day 4, part B.
 """
 
 import json
 import os
 
 from anthropic import Anthropic
+from pydantic import ValidationError
 
 from .models import Diagnosis, SlowQuery, TableInfo
 
@@ -25,30 +26,55 @@ Rules:
 
 
 def build_prompt(query: SlowQuery, plan: dict, tables: list[TableInfo]) -> str:
-    """Put all the evidence into one message for Claude.
+    """Put all the evidence for one query into a single message for Claude."""
+    rows_per_call = query.rows / query.calls if query.calls else 0
 
-    Hints:
-    - Include: the query text, calls, mean_ms, rows per call
-      (rows / calls), the plan (json.dumps(plan, indent=2)), and for each
-      table its row estimate, columns and existing indexes.
-    - Use clear section labels or XML-style tags like <query>...</query>.
-      Claude follows clearly separated sections much better than one blob.
-    """
-    raise NotImplementedError("Day 4 part B: implement me!")
+    parts = [
+        "<query>",
+        query.query,
+        "</query>",
+        "",
+        "<statistics>",
+        f"calls: {query.calls}",
+        f"mean_ms: {query.mean_ms:.1f}",
+        f"rows_per_call: {rows_per_call:.1f}",
+        "</statistics>",
+        "",
+        "<plan>",
+        json.dumps(plan, indent=2),
+        "</plan>",
+    ]
+
+    for t in tables:
+        parts += [
+            "",
+            f'<table name="{t.name}">',
+            f"row_estimate: {t.row_estimate}",
+            f"columns: {', '.join(t.columns)}",
+            "indexes:",
+            *[f"- {index}" for index in t.indexes],
+            "</table>",
+        ]
+
+    return "\n".join(parts)
 
 
 def diagnose(query: SlowQuery, plan: dict, tables: list[TableInfo]) -> Diagnosis:
-    """Send the evidence to Claude and get a Diagnosis back.
-
-    Hints:
-    - client = Anthropic()  reads ANTHROPIC_API_KEY from the environment.
-    - Use client.messages.parse(...) with:
-        model=os.environ.get("SLOWQUERY_MODEL", "claude-haiku-5-5"),
-        max_tokens=1024,
-        system=SYSTEM_PROMPT,
-        messages=[{"role": "user", "content": build_prompt(...)}],
-        output_format=Diagnosis,
-    - The result is in response.parsed_output (already a Diagnosis).
-    - Docs: https://platform.claude.com/docs/en/build-with-claude/structured-outputs
-    """
-    raise NotImplementedError("Day 4 part B: implement me!")
+    """Send the evidence to Claude and get a typed Diagnosis back."""
+    client = Anthropic()  # reads ANTHROPIC_API_KEY from the environment (.env)
+    try:
+        response = client.messages.parse(
+            model=os.environ.get("SLOWQUERY_MODEL", "claude-haiku-5-5"),
+            max_tokens=4096,  # room for reasoning plus the answer
+            system=SYSTEM_PROMPT,
+            messages=[{"role": "user", "content": build_prompt(query, plan, tables)}],
+            output_format=Diagnosis,
+        )
+    except ValidationError as e:
+        # parse() validates the JSON before returning. Incomplete JSON almost
+        # always means the answer hit max_tokens and was cut off.
+        raise RuntimeError(
+            "Claude's answer was incomplete JSON, probably cut off by max_tokens. "
+            "Raise max_tokens in diagnose.py."
+        ) from e
+    return response.parsed_output
