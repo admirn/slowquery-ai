@@ -1,4 +1,5 @@
 import os
+import time
 
 import psycopg
 import typer
@@ -9,6 +10,7 @@ from rich.table import Table
 
 from .collector import get_slow_queries
 from .diagnose import diagnose as ai_diagnose
+from .providers import get_provider
 from .inspector import explain_generic, find_tables, get_table_info
 
 load_dotenv()
@@ -87,23 +89,29 @@ def inspect(limit: int = typer.Option(3, help="How many slow queries to inspect"
 
 
 @app.command()
-def diagnose(limit: int = typer.Option(3, help="How many slow queries to diagnose")) -> None:
-    """Ask Claude to diagnose the slowest queries (Day 4 part B)."""
+def diagnose(
+    limit: int = typer.Option(3, help="How many slow queries to diagnose"),
+    provider: str = typer.Option(None, help="claude or ollama (default: SLOWQUERY_PROVIDER in .env)"),
+) -> None:
+    """Diagnose the slowest queries with Claude or a local model."""
+    llm = get_provider(provider)
+    console.print(f"Using [bold]{llm.name}[/bold]")
     with connect() as conn:
         for i, q in enumerate(get_slow_queries(conn, limit), 1):
             plan = explain_generic(conn, q.query)
             tables = [get_table_info(conn, t) for t in sorted(find_tables(plan))]
             console.rule(f"Query {i}: {q.mean_ms:.0f} ms avg, {q.calls} calls")
             console.print(" ".join(q.query.split()), style="dim")
-            with console.status("Asking Claude..."):
-                d = ai_diagnose(q, plan, tables)
+            start = time.perf_counter()
+            with console.status(f"Asking {llm.name}..."):
+                d = ai_diagnose(q, plan, tables, llm)
+            seconds = time.perf_counter() - start
             body = (
                 f"[bold]{d.problem}[/bold]\n\n{d.explanation}\n\n"
                 f"[bold]Fix ({d.fix_type}, risk: {d.risk}):[/bold]\n{d.fix_sql or '-'}\n\n"
                 f"[bold]Expected impact:[/bold] {d.expected_impact}"
             )
-            console.print(Panel(body, title="Diagnosis", border_style="cyan"))
-
+            console.print(Panel(body, title=f"Diagnosis by {llm.name} in {seconds:.1f}s", border_style="cyan"))
 
 if __name__ == "__main__":
     app()

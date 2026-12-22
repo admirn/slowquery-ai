@@ -1,15 +1,9 @@
-"""Asks Claude to diagnose one slow query.
-
-Day 4, part B.
-"""
+"""Builds the diagnosis prompt and asks the chosen model (Claude or Ollama)."""
 
 import json
-import os
-
-from anthropic import Anthropic
-from pydantic import ValidationError
 
 from .models import Diagnosis, SlowQuery, TableInfo
+from .providers import Provider
 
 SYSTEM_PROMPT = """You are a senior PostgreSQL performance engineer.
 You receive one slow query, its runtime statistics, its query plan, and the
@@ -59,22 +53,8 @@ def build_prompt(query: SlowQuery, plan: dict, tables: list[TableInfo]) -> str:
     return "\n".join(parts)
 
 
-def diagnose(query: SlowQuery, plan: dict, tables: list[TableInfo]) -> Diagnosis:
-    """Send the evidence to Claude and get a typed Diagnosis back."""
-    client = Anthropic()  # reads ANTHROPIC_API_KEY from the environment (.env)
-    try:
-        response = client.messages.parse(
-            model=os.environ.get("SLOWQUERY_MODEL", "claude-haiku-5-5"),
-            max_tokens=4096,  # room for reasoning plus the answer
-            system=SYSTEM_PROMPT,
-            messages=[{"role": "user", "content": build_prompt(query, plan, tables)}],
-            output_format=Diagnosis,
-        )
-    except ValidationError as e:
-        # parse() validates the JSON before returning. Incomplete JSON almost
-        # always means the answer hit max_tokens and was cut off.
-        raise RuntimeError(
-            "Claude's answer was incomplete JSON, probably cut off by max_tokens. "
-            "Raise max_tokens in diagnose.py."
-        ) from e
-    return response.parsed_output
+def diagnose(
+    query: SlowQuery, plan: dict, tables: list[TableInfo], provider: Provider
+) -> Diagnosis:
+    """Build the prompt and let the chosen provider (Claude or Ollama) answer."""
+    return provider.diagnose(SYSTEM_PROMPT, build_prompt(query, plan, tables))
