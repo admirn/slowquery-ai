@@ -95,14 +95,6 @@ class OllamaProvider:
             raise RuntimeError("Can't reach Ollama. Is the Ollama app running?") from e
 
     async def adiagnose(self, system: str, prompt: str) -> Diagnosis:
-        """ASYNC EXERCISE: the async version of diagnose() above.
-
-        Hints:
-        - from ollama import AsyncClient  (add it next to Client at the top)
-        - client = AsyncClient()
-        - response = await client.chat(...)   <- same arguments as diagnose()
-        - Everything else (validation, error handling) stays the same.
-        """
         client = AsyncClient()
         try:
             response = await client.chat(
