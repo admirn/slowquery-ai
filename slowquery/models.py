@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_serializer
 
 
 class SlowQuery(BaseModel):
@@ -12,6 +12,12 @@ class SlowQuery(BaseModel):
     total_ms: float
     mean_ms: float
     rows: int
+
+    @field_serializer("queryid")
+    def queryid_as_string(self, queryid: int) -> str:
+        # 64-bit IDs lose precision in JavaScript (browsers, Swagger UI),
+        # so send them as strings in JSON. In Python it stays an int.
+        return str(queryid)
 
 
 class TableInfo(BaseModel):
