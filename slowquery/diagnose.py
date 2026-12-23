@@ -58,3 +58,10 @@ def diagnose(
 ) -> Diagnosis:
     """Build the prompt and let the chosen provider (Claude or Ollama) answer."""
     return provider.diagnose(SYSTEM_PROMPT, build_prompt(query, plan, tables))
+
+
+async def adiagnose(
+    query: SlowQuery, plan: dict, tables: list[TableInfo], provider: Provider
+) -> Diagnosis:
+    """Async version: other work can run while we wait for the model."""
+    return await provider.adiagnose(SYSTEM_PROMPT, build_prompt(query, plan, tables))
