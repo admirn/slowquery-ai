@@ -8,11 +8,10 @@ import os
 from typing import Protocol
 
 from anthropic import Anthropic, AsyncAnthropic
-from ollama import Client, AsyncClient
+from ollama import AsyncClient, Client
 from pydantic import ValidationError
 
 from .models import Diagnosis
-
 
 
 class Provider(Protocol):
@@ -44,12 +43,8 @@ class ClaudeProvider:
         except ValidationError as e:
             # parse() validates the JSON before returning. Incomplete JSON
             # almost always means the answer was cut off by max_tokens.
-            raise RuntimeError(
-                "Claude's answer was incomplete JSON, probably cut off by max_tokens."
-            ) from e
+            raise RuntimeError("Claude's answer was incomplete JSON, probably cut off by max_tokens.") from e
         return response.parsed_output
-
-
 
     async def adiagnose(self, system: str, prompt: str) -> Diagnosis:
         """Same as diagnose(), but doesn't block while waiting for Claude.
@@ -65,9 +60,7 @@ class ClaudeProvider:
                 output_format=Diagnosis,
             )
         except ValidationError as e:
-            raise RuntimeError(
-                "Claude's answer was incomplete JSON, probably cut off by max_tokens."
-            ) from e
+            raise RuntimeError("Claude's answer was incomplete JSON, probably cut off by max_tokens.") from e
         return response.parsed_output
 
 
@@ -81,16 +74,16 @@ class OllamaProvider:
         try:
             response = client.chat(
                 model=self.model,
-                messages=[{"role": "system", "content": system},
-                          {"role": "user", "content": prompt},],
+                messages=[
+                    {"role": "system", "content": system},
+                    {"role": "user", "content": prompt},
+                ],
                 format=Diagnosis.model_json_schema(),
-                options={"temperature": 0}
+                options={"temperature": 0},
             )
-            return Diagnosis.model_validate_json(response.message.content);
+            return Diagnosis.model_validate_json(response.message.content)
         except ValidationError as e:
-            raise RuntimeError(
-                f"{self.name} returned an answer that doesn't match the Diagnosis format."
-            ) from e
+            raise RuntimeError(f"{self.name} returned an answer that doesn't match the Diagnosis format.") from e
         except ConnectionError as e:
             raise RuntimeError("Can't reach Ollama. Is the Ollama app running?") from e
 
@@ -99,20 +92,18 @@ class OllamaProvider:
         try:
             response = await client.chat(
                 model=self.model,
-                messages=[{"role": "system", "content": system},
-                            {"role": "user", "content": prompt},],
+                messages=[
+                    {"role": "system", "content": system},
+                    {"role": "user", "content": prompt},
+                ],
                 format=Diagnosis.model_json_schema(),
-                options={"temperature": 0}
+                options={"temperature": 0},
             )
-            return Diagnosis.model_validate_json(response.message.content);
+            return Diagnosis.model_validate_json(response.message.content)
         except ValidationError as e:
-            raise RuntimeError(
-                f"{self.name} returned an answer that doesn't match the Diagnosis format."
-            ) from e
+            raise RuntimeError(f"{self.name} returned an answer that doesn't match the Diagnosis format.") from e
         except ConnectionError as e:
             raise RuntimeError("Can't reach Ollama. Is the Ollama app running?") from e
-        
-
 
 
 def get_provider(name: str | None = None) -> Provider:

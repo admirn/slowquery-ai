@@ -10,8 +10,8 @@ from rich.table import Table
 
 from .collector import get_slow_queries
 from .diagnose import diagnose as ai_diagnose
-from .providers import get_provider
 from .inspector import explain_generic, find_tables, get_table_info
+from .providers import get_provider
 
 load_dotenv()
 app = typer.Typer(help="SlowQuery AI: find and fix slow SQL queries.")
@@ -21,9 +21,7 @@ console = Console()
 def connect() -> psycopg.Connection:
     url = os.environ.get("DATABASE_URL")
     if not url:
-        console.print(
-            "[red]DATABASE_URL is not set. Copy .env.example to .env first.[/red]"
-        )
+        console.print("[red]DATABASE_URL is not set. Copy .env.example to .env first.[/red]")
         raise typer.Exit(1)
     return psycopg.connect(url)
 
@@ -35,9 +33,7 @@ def check() -> None:
         version = conn.execute("SHOW server_version").fetchone()[0]
         console.print(f"[green]Connected[/green] to PostgreSQL {version}")
 
-        has_pss = conn.execute(
-            "SELECT count(*) FROM pg_extension WHERE extname = 'pg_stat_statements'"
-        ).fetchone()[0]
+        has_pss = conn.execute("SELECT count(*) FROM pg_extension WHERE extname = 'pg_stat_statements'").fetchone()[0]
         status = "[green]enabled[/green]" if has_pss else "[red]missing[/red]"
         console.print(f"pg_stat_statements: {status}")
 
@@ -112,6 +108,7 @@ def diagnose(
                 f"[bold]Expected impact:[/bold] {d.expected_impact}"
             )
             console.print(Panel(body, title=f"Diagnosis by {llm.name} in {seconds:.1f}s", border_style="cyan"))
+
 
 if __name__ == "__main__":
     app()

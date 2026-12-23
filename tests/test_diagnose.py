@@ -3,12 +3,16 @@ from slowquery.models import SlowQuery, TableInfo
 
 
 def test_build_prompt_contains_all_evidence():
-    query = SlowQuery(queryid=1, query="SELECT * FROM orders WHERE customer_id = $1",
-                      calls=4, total_ms=800.0, mean_ms=200.0, rows=80)
+    query = SlowQuery(
+        queryid=1, query="SELECT * FROM orders WHERE customer_id = $1", calls=4, total_ms=800.0, mean_ms=200.0, rows=80
+    )
     plan = {"Node Type": "Seq Scan", "Relation Name": "orders"}
-    table = TableInfo(name="orders", row_estimate=1000000,
-                      columns=["id bigint", "customer_id integer"],
-                      indexes=["CREATE UNIQUE INDEX orders_pkey ON public.orders USING btree (id)"])
+    table = TableInfo(
+        name="orders",
+        row_estimate=1000000,
+        columns=["id bigint", "customer_id integer"],
+        indexes=["CREATE UNIQUE INDEX orders_pkey ON public.orders USING btree (id)"],
+    )
 
     prompt = build_prompt(query, plan, [table])
 

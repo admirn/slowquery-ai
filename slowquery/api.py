@@ -161,9 +161,7 @@ async def diagnose_batch(
     async def one(q: SlowQuery, plan: dict, tables: list[TableInfo]) -> DiagnoseResponse:
         t = time.perf_counter()
         d = await adiagnose(q, plan, tables, llm)
-        return DiagnoseResponse(
-            query=q, diagnosis=d, model=llm.name, seconds=round(time.perf_counter() - t, 2)
-        )
+        return DiagnoseResponse(query=q, diagnosis=d, model=llm.name, seconds=round(time.perf_counter() - t, 2))
 
     start = time.perf_counter()
     try:
@@ -172,9 +170,3 @@ async def diagnose_batch(
         raise HTTPException(status_code=502, detail=str(e))
 
     return BatchResponse(results=results, total_seconds=round(time.perf_counter() - start, 2))
-
-    
-
-
-
-

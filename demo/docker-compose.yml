@@ -25,5 +25,23 @@ services:
       interval: 5s
       retries: 30
 
+  api:
+    build: ..                       # the Dockerfile in the project root
+    container_name: slowquery-api
+    depends_on:
+      db:
+        condition: service_healthy  # wait until Postgres is ready
+    env_file:
+      - path: ../.env               # ANTHROPIC_API_KEY, SLOWQUERY_MODEL, ...
+        required: false
+    environment:
+      # Inside Docker, the database is reached by its service name "db"
+      DATABASE_URL: postgresql://slowquery_ro:readonly@db:5432/shop
+      # Ollama runs on your Mac, outside Docker
+      OLLAMA_HOST: http://host.docker.internal:11434
+    ports:
+      - "8000:8000"
+    profiles: ["api"]               # only starts with --profile api
+
 volumes:
   pgdata:

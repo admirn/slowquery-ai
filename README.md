@@ -1,5 +1,7 @@
 # SlowQuery AI
 
+[![CI](https://github.com/admirn/slowquery-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/admirn/slowquery-ai/actions/workflows/ci.yml)
+
 > An AI agent that finds your slowest PostgreSQL queries, explains why they're slow, and suggests the fix, backed by evidence from the query plan.
 
 🚧 **Work in progress.** See the [roadmap](#roadmap).
@@ -88,6 +90,15 @@ slowquery analyze                # slowest queries
 slowquery inspect                # plans and tables, no AI
 slowquery diagnose --limit 3     # AI diagnosis
 ```
+
+## Run the API with Docker
+
+```bash
+cd demo
+docker compose --profile api up -d --build
+```
+
+Then open http://localhost:8000/docs. The API reads your `ANTHROPIC_API_KEY` from `.env`, and reaches Ollama on your machine at `host.docker.internal`.
 
 ## Commands
 

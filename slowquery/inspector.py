@@ -26,9 +26,6 @@ def explain_generic(conn: psycopg.Connection, query: str) -> dict:
     result = conn.execute(f"EXPLAIN (GENERIC_PLAN, FORMAT JSON) {query}").fetchone()[0]
     return result[0]["Plan"]
 
-    
-
-
 
 def find_tables(plan: dict) -> set[str]:
     tables = set()

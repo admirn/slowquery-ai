@@ -67,15 +67,15 @@ def get_query_by_id(conn: psycopg.Connection, queryid: int) -> SlowQuery | None:
           AND pss.dbid = (SELECT oid FROM pg_database WHERE datname = current_database())
           AND pss.queryid = %s
     """
-    row = conn.execute(SQL_SINGLE, (queryid, )).fetchone();
+    row = conn.execute(SQL_SINGLE, (queryid,)).fetchone()
 
     if row is None:
         return None
     return SlowQuery(
-                queryid=row[0],
-                query=row[1],
-                calls=row[2],
-                total_ms=row[3],
-                mean_ms=row[4],
-                rows=row[5],
-            )
+        queryid=row[0],
+        query=row[1],
+        calls=row[2],
+        total_ms=row[3],
+        mean_ms=row[4],
+        rows=row[5],
+    )

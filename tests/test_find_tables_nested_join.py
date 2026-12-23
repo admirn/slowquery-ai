@@ -6,9 +6,12 @@ def test_find_tables_nested_join():
         "Node Type": "Hash Join",
         "Plans": [
             {"Node Type": "Seq Scan", "Relation Name": "orders"},
-            {"Node Type": "Hash", "Plans": [
-                {"Node Type": "Seq Scan", "Relation Name": "customers"},
-            ]},
+            {
+                "Node Type": "Hash",
+                "Plans": [
+                    {"Node Type": "Seq Scan", "Relation Name": "customers"},
+                ],
+            },
         ],
     }
     assert find_tables(plan) == {"orders", "customers"}
