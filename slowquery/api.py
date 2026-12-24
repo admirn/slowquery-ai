@@ -123,28 +123,6 @@ async def diagnose_batch(
     request: BatchRequest,
     conn: psycopg.Connection = Depends(get_conn),
 ) -> BatchResponse:
-    """ASYNC EXERCISE: diagnose the top N slow queries IN PARALLEL.
-
-    The CLI diagnoses queries one after another: 3 queries x 4 s = 12 s.
-    With asyncio.gather, all 3 LLM calls run at the same time: about 4 s total.
-
-    Hints:
-    1. queries = await asyncio.to_thread(get_slow_queries, conn, request.limit)
-    2. For each query, gather its evidence (gather_evidence, via to_thread).
-       Do this in a normal loop: it's fast and uses the one DB connection.
-    3. llm = get_provider(request.provider)   (400 on ValueError, as above)
-    4. Write a small inner function:
-           async def one(q, plan, tables) -> DiagnoseResponse:
-               t = time.perf_counter()
-               d = await adiagnose(q, plan, tables, llm)
-               return DiagnoseResponse(query=q, diagnosis=d, model=llm.name,
-                                       seconds=round(time.perf_counter() - t, 2))
-    5. Start the timer, then run them all at once:
-           results = await asyncio.gather(*[one(q, p, t) for q, p, t in evidence])
-       (`*` unpacks the list into separate arguments.)
-    6. Return BatchResponse(results=results, total_seconds=...).
-       Compare total_seconds with the sum of each result's seconds!
-    """
 
     queries = await asyncio.to_thread(get_slow_queries, conn, request.limit)
 
