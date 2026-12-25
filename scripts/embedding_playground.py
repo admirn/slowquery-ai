@@ -22,11 +22,10 @@ SENTENCES = [
 
 def cosine_similarity(a: list[float], b: list[float]) -> float:
     """How similar two vectors are: 1.0 = same direction, ~0 = unrelated."""
-    dot = sum(x*y for x,y in zip(a,b))
-    length_a = math.sqrt(sum(x ** 2 for x in a))
-    length_b = math.sqrt(sum(y ** 2 for y in b))
-    return dot / (length_a*length_b)
-
+    dot = sum(x * y for x, y in zip(a, b))
+    length_a = math.sqrt(sum(x**2 for x in a))
+    length_b = math.sqrt(sum(y**2 for y in b))
+    return dot / (length_a * length_b)
 
 
 def main() -> None:
