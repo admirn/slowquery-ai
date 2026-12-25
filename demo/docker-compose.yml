@@ -1,6 +1,6 @@
 services:
   db:
-    image: postgres:16
+    image: pgvector/pgvector:pg16   # Postgres 16 + the pgvector extension
     container_name: slowquery-db
     environment:
       POSTGRES_USER: slowquery
